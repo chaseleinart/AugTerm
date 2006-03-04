@@ -25,7 +25,8 @@
   <property name="dir.tar" location="${dir.build}/${component.name}-${version}"/>
   <property name="file.jar" value="${component.name}.jar"/>
   <property name="file.jar.build" value="${dir.tar}/${file.jar}"/>
-  <property name="file.targz" value="${component.name}.tar.gz"/>
+  <property name="file.targz" value="${component.name}-${version}.tar.gz"/>
+  <property name="file.targz.src" value="${component.name}-${version}-src.tar.gz"/>
   <property name="file.html" value="augterm.html"/>
   <property name="file.license" value="license.txt"/>
   <property name="file.manifest" value="manifest.txt"/>
@@ -102,8 +103,9 @@
 
   <target name="do-release" depends="do-compile, do-jar">
     <mkdir dir="${dir.rls}"/>
-    <tar tarfile="${dir.rls}/${file.targz}" basedir="${dir.build}"
-         includes="${component.name}-${version}/**" compression="gzip"/>
+    <tar tarfile="${dir.rls}/${file.targz.src}" compression="gzip">
+      <tarfileset dir="${dir.top}" excludes="build/**, rls/**" prefix="${component.name}-${version}"/>
+    </tar>
   </target>
 
 

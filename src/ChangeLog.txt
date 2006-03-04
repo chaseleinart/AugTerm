@@ -1,0 +1,12 @@
+AugTerm: An Augment Terminal Emulator
+
+version 0.21 (2006 March 4):
+        * You can now run the AugTerm by just clicking on the jar file
+        * AugTerm/Exit menu added
+        * Status window displays notice if chord keyset is not connected
+
+version 0.2 (2006 January 11):
+        * Contains a partially functional AugTerm, but it can connect
+          to an Augment backend, and it handles mouse commands.
+        * Contains a chord keyset driver for Linux.
+
