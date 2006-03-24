@@ -343,7 +343,7 @@ public class TerminalPane extends JTextPane {
 	 * @throws BadLocationException	if the window specification is invalid for the
 	 * current terminal size.
 	 */
-	public void scrollDown(int top, int left, int bottom, int right, int nlines)
+	public void scrollDown(int top, int left, int bottom, int right, int nlines, boolean reverseMode)
 			throws BadLocationException {
 
 /*		System.out.println("scrollDown(" + top + ", " + left + ", " + bottom + ", " +
@@ -365,7 +365,7 @@ public class TerminalPane extends JTextPane {
 
 					// Insert blank lines at top
 					for (int i = 0; i < nlines; ++i) {
-						doc.insertString(top * (columns + 1), blankLine, plain);
+						doc.insertString(top * (columns + 1), blankLine, reverseMode ? reverse : plain);
 					}
 				} else {
 					int start = bottom * (columns + 1) + left;
@@ -373,7 +373,7 @@ public class TerminalPane extends JTextPane {
 					for (int i = 0; i < (nlines - 1); ++i) {
 						String prevLine = doc.getText(start - (columns + 1), len);
 						doc.remove(start, len);
-						doc.insertString(start, prevLine, plain);
+						doc.insertString(start, prevLine, reverseMode ? reverse : plain);
 						for (int j = start; j < (start + len); ++j) {
 							Element ch = doc.getCharacterElement(j - (columns + 1));
 							doc.setCharacterAttributes(j, 1, ch.getAttributes(),
@@ -404,7 +404,7 @@ public class TerminalPane extends JTextPane {
 	 * @throws BadLocationException	if the window specification is invalid for the
 	 * current terminal size.
 	 */
-	public void scrollUp(int top, int left, int bottom, int right, int nlines)
+	public void scrollUp(int top, int left, int bottom, int right, int nlines, boolean reverseMode)
 			throws BadLocationException {
 
 /*		System.out.println("scrollUp(" + top + ", " + left + ", " + bottom + ", " +
@@ -426,7 +426,7 @@ public class TerminalPane extends JTextPane {
 					// Insert blank lines at the bottom
 					for (int i = 0; i < nlines; ++i) {
 						int pos = (bottom - nlines + i + 1) * (columns + 1);
-						doc.insertString(pos, blankLine, plain);
+						doc.insertString(pos, blankLine, reverseMode ? reverse : plain);
 					}
 				} else {
 					int start = top * (columns + 1) + left;
@@ -434,7 +434,7 @@ public class TerminalPane extends JTextPane {
 					for (int i = 0; i < (bottom - top + 1 - nlines); ++i) {
 						String nextLine = doc.getText(start + nlines * (columns + 1), len);
 						doc.remove(start, len);
-						doc.insertString(start, nextLine, plain);
+						doc.insertString(start, nextLine, reverseMode ? reverse : plain);
 						for (int j = start; j < (start + len); ++j) {
 							Element ch = doc.getCharacterElement(j + nlines * (columns + 1));
 							doc.setCharacterAttributes(j, 1, ch.getAttributes(),
@@ -444,7 +444,7 @@ public class TerminalPane extends JTextPane {
 					}
 					for (int i = 0; i < nlines; ++i) {
 						doc.remove(start, len);
-						doc.insertString(start, blankLine.substring(0, len), plain);
+						doc.insertString(start, blankLine.substring(0, len), reverseMode ? reverse : plain);
 						start += (columns + 1);
 					}
 				}

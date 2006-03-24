@@ -486,7 +486,7 @@ public class AugTerm extends JApplet {
 								++cwp.y;
 								if (cwp.y >= tpane.getRows()) {
 									tpane.scrollUp(0, 0, tpane.getRows() - 1, tpane
-											.getColumns() - 1, 1);
+                                 .getColumns() - 1, 1, reverseMode);
 									cwp.y = tpane.getRows() - 1;
 								}
 							}
@@ -741,9 +741,9 @@ public class AugTerm extends JApplet {
 							public void run() {
 								try {
 									if (nlines < 0) {
-										tpane.scrollDown(top, left, bottom, right, -nlines);
+										tpane.scrollDown(top, left, bottom, right, -nlines, reverseMode);
 									} else if (nlines > 0) {
-										tpane.scrollUp(top, left, bottom, right, nlines);
+										tpane.scrollUp(top, left, bottom, right, nlines, reverseMode);
 									}
 
 								} catch (BadLocationException ble) {

@@ -28,7 +28,6 @@ public class TelnetInputStream extends FilterInputStream implements TelnetConsta
 	private enum RcvState {NORMAL, SEENIAC, SUBNEG, SEENWILL, SEENWONT, SEENDO, SEENDONT};
 	
 	private final TelnetSocket socket;
-	private final BufferedInputStream in;
 	
 	// Data that has not yet been read
 	private byte[] unread = null;
