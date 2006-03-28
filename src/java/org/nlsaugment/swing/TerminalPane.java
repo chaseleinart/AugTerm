@@ -18,6 +18,7 @@
 package org.nlsaugment.swing;
 
 import java.awt.Point;
+import java.util.logging.Logger;
 
 import javax.swing.JTextPane;
 import javax.swing.text.AttributeSet;
@@ -51,6 +52,7 @@ import javax.swing.text.StyledDocument;
  */
 public class TerminalPane extends JTextPane {
   private static final long serialVersionUID = 1;
+  private static final Logger __logger = Logger.getLogger(TerminalPane.class.getName());
 
 	/**
 	 * The default number of rows for the terminal.
@@ -123,7 +125,7 @@ public class TerminalPane extends JTextPane {
 				doc.insertString(doc.getLength(), blankLine, plain);
 			}
 		} catch (BadLocationException ble) {
-			System.err.println(ble);
+			__logger.warning(ble.toString());
 		}
 	}
 
@@ -214,7 +216,7 @@ public class TerminalPane extends JTextPane {
 			doc.remove(row * (columns + 1), columns + 1);
 			doc.insertString(row * (columns + 1), blankLine, plain);
 		} catch (BadLocationException ble) {
-			System.err.println("bad location: eraseLine(" + row + ")");
+			__logger.warning("bad location: eraseLine(" + row + ")");
 		}
 	}
 
@@ -238,7 +240,7 @@ public class TerminalPane extends JTextPane {
 			doc.remove((rows - 1) * (columns + 1), columns + 1);
 			doc.insertString(row * (columns + 1), blankLine, plain);
 		} catch (BadLocationException ble) {
-			System.err.println("bad location: insertLine(" + row + ")");
+			__logger.warning("bad location: insertLine(" + row + ")");
 		}
 	}
 
@@ -262,7 +264,7 @@ public class TerminalPane extends JTextPane {
 			throw new BadLocationException("putChar(" + row + ", " + column + ", ..)", 0);
 		}
 		if ((ch < ' ') || (ch > '\176')) {
-			System.err.println("putChar: " + Integer.toOctalString((int)ch));
+      __logger.info("putChar: " + Integer.toOctalString((int)ch));
 			return;
 		}
 		int pos = row * (columns + 1) + column;
@@ -305,7 +307,7 @@ public class TerminalPane extends JTextPane {
 					sb = new StringBuilder(s);
 				}
 				sb.deleteCharAt(i);
-				System.err.println("putString: " + Integer.toOctalString((int)ch));
+        __logger.info("putString: " + Integer.toOctalString((int)ch));
 			}
 		}
 
@@ -346,9 +348,9 @@ public class TerminalPane extends JTextPane {
 	public void scrollDown(int top, int left, int bottom, int right, int nlines, boolean reverseMode)
 			throws BadLocationException {
 
-/*		System.out.println("scrollDown(" + top + ", " + left + ", " + bottom + ", " +
+		__logger.fine("scrollDown(" + top + ", " + left + ", " + bottom + ", " +
 				right + ", " + nlines + ")");
-*/
+    
 		// Validate the specified window
 		validateRegion(top, left, bottom, right);
 
@@ -383,7 +385,7 @@ public class TerminalPane extends JTextPane {
 					}
 				}
 			} catch (BadLocationException ble) {
-				System.err.println("bad location: scrollDown(" + top + ", "
+        __logger.warning("bad location: scrollDown(" + top + ", "
 						+ left + ", " + bottom + ", " + right + ", " + nlines
 						+ ")");
 			}
@@ -407,9 +409,9 @@ public class TerminalPane extends JTextPane {
 	public void scrollUp(int top, int left, int bottom, int right, int nlines, boolean reverseMode)
 			throws BadLocationException {
 
-/*		System.out.println("scrollUp(" + top + ", " + left + ", " + bottom + ", " +
+	  __logger.finer("scrollUp(" + top + ", " + left + ", " + bottom + ", " +
 				right + ", " + nlines + ")");
-*/
+
 		// Validate the specified window
 		validateRegion(top, left, bottom, right);
 
@@ -449,7 +451,7 @@ public class TerminalPane extends JTextPane {
 					}
 				}
 			} catch (BadLocationException ble) {
-				System.err.println("bad location: scrollUp(" + top + ", "
+        __logger.warning("bad location: scrollUp(" + top + ", "
 						+ left + ", " + bottom + ", " + right + ", " + nlines
 						+ ")");
 			}

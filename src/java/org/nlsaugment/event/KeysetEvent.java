@@ -19,17 +19,18 @@ public final class KeysetEvent {
   public static final int KEYSET_RELEASED = 0;
   public static final int KEYSET_PRESSED = 1;
   public static final int KEYSET_TYPED = 2;
+  public static final int KEYSET_CONNECTED = 3;
+  public static final int KEYSET_DISCONNECTED = 4;
 
   public static final int VK_UNDEFINED = 0;
   public static final char CHAR_UNDEFINED = (char) 65535;
 
   private final int _type;
-  private final long _when;
   private final char _keyChar;
   private final int _keyCode;
 
   // TODO: these should go in a properties file
-  private static final String __keysetError1 = "type is not KEYSET_RELEASED, KEYSET_PRESSED, or KEYSET_TYPED.";
+  private static final String __keysetError1 = "type is not KEYSET_RELEASED, KEYSET_PRESSED, KEYSET_TYPED, KEYSET_CONNECTED, or KEYSET_DISCONNECTED.";
   private static final String __keysetError2 = "type is KEY_TYPED and keyChar is CHAR_UNDEFINED; or if type is KEY_TYPED and keyCode is not VK_UNDEFINED.";
   private static final String __keysetError3 = "type is KEYSET_PRESSED or KEYSET_RELEASED and keyChar is not CHAR_UNDEFINED.";
 
@@ -42,9 +43,10 @@ public final class KeysetEvent {
    * @throws IllegalArgumentException if type is KEY_TYPED and keyChar is CHAR_UNDEFINED; or if type is KEY_TYPED and keyCode is not VK_UNDEFINED.
    * @throws IllegalArgumentException if type is KEYSET_PRESSED or KEYSET_RELEASED and keyChar is not CHAR_UNDEFINED.
    */
-  public KeysetEvent(final int type, final long when, final int keyCode, final char keyChar) throws IllegalArgumentException {
+  public KeysetEvent(final int type, final int keyCode, final char keyChar) throws IllegalArgumentException {
     super();
-    if (type != KEYSET_RELEASED && type != KEYSET_PRESSED && type != KEYSET_TYPED) {
+    if (type != KEYSET_RELEASED && type != KEYSET_PRESSED && type != KEYSET_TYPED &&
+        type != KEYSET_CONNECTED && type != KEYSET_DISCONNECTED) {
       throw new IllegalArgumentException(__keysetError1);
     }
 
@@ -55,17 +57,12 @@ public final class KeysetEvent {
       throw new IllegalArgumentException(__keysetError3);
     }
     this._type = type;
-    this._when = when;
     this._keyChar = keyChar;
     this._keyCode = keyCode;
   }
 
   public int getType() {
     return this._type;
-  }
-
-  public long getWhen() {
-    return this._when;
   }
 
   public char getKeyChar() {

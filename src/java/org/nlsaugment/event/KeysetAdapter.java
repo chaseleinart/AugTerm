@@ -11,4 +11,6 @@ public abstract class KeysetAdapter implements KeysetListener {
   public void keyPressed(KeysetEvent event) {}
   public void keyReleased(KeysetEvent event) {}
   public void keyTyped(KeysetEvent event) {}
+  public void keysetConnected(KeysetEvent event) {}  
+  public void keysetDisconnected(KeysetEvent event) {}
 }

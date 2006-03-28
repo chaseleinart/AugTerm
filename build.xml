@@ -13,7 +13,7 @@
   <property name="packages" value="org.nlsaugment.*"/>
 
   <!-- need to keep in sync with AugTerm.AUTERM_VERSION. TODO: Remove need for synching. -->
-  <property name="version" value="0.21"/>
+  <property name="version" value="0.22"/>
 
   <dirname property="dir.top" file="${ant.file}"/>
   <property name="dir.src" location="${dir.top}/src"/>

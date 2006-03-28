@@ -40,9 +40,14 @@ import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.reflect.InvocationTargetException;
+import java.net.SocketException;
 import java.net.UnknownHostException;
 import java.security.AccessControlException;
 import java.util.Hashtable;
+import java.util.logging.ConsoleHandler;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -64,7 +69,9 @@ import javax.swing.text.BadLocationException;
 
 import org.nlsaugment.driver.KeysetCharacterMap;
 import org.nlsaugment.driver.KeysetDriver;
+import org.nlsaugment.driver.KeysetDriverFactory;
 import org.nlsaugment.driver.KeysetNotFoundException;
+import org.nlsaugment.driver.KeysetWatchdog;
 import org.nlsaugment.event.KeysetAdapter;
 import org.nlsaugment.event.KeysetEvent;
 import org.nlsaugment.event.KeysetListener;
@@ -86,10 +93,10 @@ import org.nlsaugment.swing.TerminalPane;
  */
 public class AugTerm extends JApplet {
   private static final long serialVersionUID = 1;
-
-	private final static int DEFAULT_TERMINAL_ROWS = 24;
-	private final static int DEFAULT_TERMINAL_COLUMNS = 80;
-  private final static String AUGTERM_VERSION = "0.21";
+  private static final Logger __logger = Logger.getLogger(AugTerm.class.getName());
+	private static final int DEFAULT_TERMINAL_ROWS = 24;
+	private static final int DEFAULT_TERMINAL_COLUMNS = 80;
+  private static final String AUGTERM_VERSION = "0.22";
 
 	private final static String[][] paramInfo = {
 			{ "host",		"name or IP address",		"server host" },
@@ -140,6 +147,9 @@ public class AugTerm extends JApplet {
 	private String lastHost = null;
 	private int lastPort = TelnetConstants.TELNET_PORT;
 
+  private boolean isConnected;
+  private KeysetDriver kd;
+
 	public AugTerm() throws HeadlessException {
 		super();
 	}
@@ -177,6 +187,9 @@ public class AugTerm extends JApplet {
 	@Override
 	public void start() {
 		super.start();
+    registerKeysetDriver();
+    startKeyset();
+
 		final String host = getParameter("host");
 		if (host != null) {
 			int port = TelnetConstants.TELNET_PORT;
@@ -207,6 +220,61 @@ public class AugTerm extends JApplet {
 		}
 	}
 
+  private boolean isConnected() {
+    return this.isConnected;
+  }
+  
+  private void updateStatusMessage() {
+    statusConnect.setText(getConnectionStatus() + " -- " + getKeysetStatus());
+  }
+
+  private String getConnectionStatus() {
+    return isConnected() ? "Connected to " + this.lastHost : "Not connected";
+  }
+  
+  private String getKeysetStatus() {
+    return this.kd != null && this.kd.isRunning() ? "Chord keyset is available" : "No chord keyset";
+  }
+
+  private void registerKeysetDriver() {
+    if (System.getProperty(KeysetDriverFactory.KEYSET_DRIVER_CLASS_NAME) == null) {
+      kd = KeysetDriverFactory.getDriver();
+    } else {
+      kd = KeysetDriverFactory.getDriver(System.getProperty(KeysetDriverFactory.KEYSET_DRIVER_CLASS_NAME));
+    }
+    KeysetListener keysetListener = new KeysetAdapter() {
+      @Override
+      public void keyTyped(KeysetEvent event) {
+        if (kd.isRunning() && socket != null) {
+          char ch = event.getKeyChar();
+          __logger.fine("keyTyped on keyset: " + ch);
+          sendKey(ch);
+        } // else the keyset is being pressed but we aren't connected to Augment, so ignore the input.
+      }
+      
+      public void keysetConnected(KeysetEvent event) {
+        __logger.fine("AugTerm - keyset was connected");
+        updateStatusMessage();
+      }
+      
+      public void keysetDisconnected(KeysetEvent event) {
+        __logger.fine("AugTerm - keyset was disconnected");
+        updateStatusMessage();
+        KeysetWatchdog.getInstance(AugTerm.this.kd).start(); 
+      }
+    };
+    kd.register(keysetListener);
+  }
+
+  private void startKeyset() {
+    try {
+      kd.start();
+      updateStatusMessage();
+    } catch (KeysetNotFoundException e) {
+      updateStatusMessage();
+    }
+  }
+    
 	/**
 	 * Stops the applet.  The terminal window and any current Telnet connection
 	 * are closed.
@@ -300,7 +368,7 @@ public class AugTerm extends JApplet {
 			try {
 				rows = Integer.parseInt(s);
 			} catch (NumberFormatException nfe) {
-				System.err.println("Invalid integer value for parameter: rows");
+        __logger.severe("Invalid integer value for parameter: rows");
 			}
 		}
 		s = getParameter("columns");
@@ -308,7 +376,7 @@ public class AugTerm extends JApplet {
 			try {
 				columns = Integer.parseInt(s);
 			} catch (NumberFormatException nfe) {
-				System.err.println("Invalid integer value for parameter: columns");
+        __logger.severe("Invalid integer value for parameter: columns");
 			}
 		}
 		tpane = new TerminalPane(rows, columns);
@@ -348,8 +416,9 @@ public class AugTerm extends JApplet {
 
 		statusPanel.add(Box.createRigidArea(new Dimension(16, 0)));
 
-		statusConnect = new JLabel("Not connected");
+		statusConnect = new JLabel();
 		statusPanel.add(statusConnect);
+    updateStatusMessage();
 
 		statusPanel.setBackground(new Color(200, 200, 255));
 
@@ -395,12 +464,32 @@ public class AugTerm extends JApplet {
 					++pos;
 					break;
 				default:
-					System.err.println("Argument " + args[i] + " ignored.");
+          __logger.warning("Argument " + args[i] + " ignored.");
 				}
 			}
 		}
 	}
 
+  /**
+   * Change the logger level by running AugTerm with the "-loggerLevel" option.
+   * For example:<br>
+   * <code>java -cp augterm.jar org.nlsaugment.augterm.AugTerm -loggerLevel FINE</code>
+   *
+   */
+  private void setLoggerLevel() {
+    if (getParameter("loggerLevel") != null) {
+      final String param = getParameter("loggerLevel");
+      Logger.getLogger("org.nlsaugment").setLevel(Level.parse(param));      
+      Handler[] handlers = Logger.getLogger("").getHandlers();
+      for (Handler handler : handlers) {
+        if (handler instanceof ConsoleHandler) {
+          handler.setLevel(Level.parse(param));          
+        }
+      }
+      __logger.info("logging level is set to " + param);
+    }
+  }
+  
 	/**
 	 * @param args
 	 */
@@ -409,7 +498,7 @@ public class AugTerm extends JApplet {
 /*		GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
 		String[] fonts = ge.getAvailableFontFamilyNames();
 		for (String f : fonts) {
-			System.out.println(f);
+			__logger.info(f);
 		}
 */
 		final AugTerm aterm = new AugTerm();
@@ -427,10 +516,10 @@ public class AugTerm extends JApplet {
 		try {
 			aterm.parseCmdLine(args);
 		} catch (RuntimeException rex) {
-			System.err.println(rex);
+      __logger.severe(rex.toString());
 			System.exit(-1);
 		}
-
+    aterm.setLoggerLevel();
 		aterm.init();
 		aterm.start();
 	}
@@ -505,11 +594,16 @@ public class AugTerm extends JApplet {
 						}
 					}
 				} catch (TelnetEventException tee) {
-					// System.err.println(tee);
+          // this is expected behavior when connecting
+          __logger.finer(tee.toString());
+        } catch (SocketException se) {
+          // this usually occurs when the socket is closed normally
+          // TODO: what about in abnormal situations?
+          __logger.finer(se.toString());
 				} catch (IOException iox) {
-
+				  __logger.severe(iox.toString());
 				} catch (BadLocationException ble) {
-					System.err.println(ble);
+          __logger.warning(ble.toString());
 				}
 			}
 
@@ -726,7 +820,7 @@ public class AugTerm extends JApplet {
 					break;
 				case 063:
 				case 064:
-					System.err.println("Printer command!");
+          __logger.info("Printer command!");
 					command = true;
 					break;
 				case 065:
@@ -876,7 +970,7 @@ public class AugTerm extends JApplet {
 				}
 			}
 		} catch (IOException iox) {
-			System.err.println(iox);
+      __logger.severe(iox.toString());
 		}
 	}
 
@@ -892,7 +986,9 @@ public class AugTerm extends JApplet {
 					"SUPPRESS-GO-AHEAD", true, true);
 			socket.addOption(echoopt);
 			socket.addOption(sgaopt);
-			statusConnect.setText("Connected: " + host);
+
+      this.isConnected = true;
+      updateStatusMessage();
 
 			resetEmulation();
 			Thread rdr = new TelnetReader();
@@ -907,23 +1003,6 @@ public class AugTerm extends JApplet {
           }
         }
       };
-
-      KeysetDriver kd = KeysetDriver.getInstance();
-      KeysetListener keysetListener = new KeysetAdapter() {
-        @Override
-        public void keyTyped(KeysetEvent event) {
-          if (socket != null) {
-            char ch = event.getKeyChar();
-            sendKey(ch);
-          }
-        }
-      };
-      try {
-        kd.register(keysetListener);
-        kd.start();
-      } catch (KeysetNotFoundException e) {
-        statusConnect.setText("Connect: " + host + " -- Chord keyset is not connected.");
-      }
 
       tpane.addKeyListener(keyListener);
 
@@ -1036,18 +1115,18 @@ public class AugTerm extends JApplet {
 							"Connection denied by applet security manager.",
 							"Telnet Connect Error",
 							JOptionPane.ERROR_MESSAGE);
-			statusConnect.setText("Not connected.");
+      updateStatusMessage();
 		} catch (UnknownHostException uhe) {
 			JOptionPane.showMessageDialog(tframe, "Unknown host.",
 					"Telnet Connect Error",
 					JOptionPane.ERROR_MESSAGE);
-			statusConnect.setText("Not connected.");
+      updateStatusMessage();
 		} catch (IOException iox) {
 			JOptionPane.showMessageDialog(tframe,
 					"Connection failed.",
 					"Telnet Connection Error",
 					JOptionPane.ERROR_MESSAGE);
-			statusConnect.setText("Not connected.");
+      updateStatusMessage();
 		}
 	}
 
@@ -1061,7 +1140,8 @@ public class AugTerm extends JApplet {
 
       }
       socket = null;
-      statusConnect.setText("Not connected");
+      this.isConnected = false;
+      updateStatusMessage();
     }
   }
 
@@ -1075,6 +1155,7 @@ public class AugTerm extends JApplet {
 		public void actionPerformed(ActionEvent event) {
 			String command = event.getActionCommand();
 			if (command.equals("telnet.connect")) {
+        tpane.clear();
 				ParameterDialog pd = new ParameterDialog(tframe,
 						"Telnet Connection Target");
 				JTextField host = new JTextField(32);

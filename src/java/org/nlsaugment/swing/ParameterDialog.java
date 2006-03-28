@@ -25,6 +25,7 @@ import java.awt.Frame;
 import java.awt.HeadlessException;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.logging.Logger;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -42,6 +43,7 @@ import javax.swing.JPanel;
  */
 public class ParameterDialog extends JDialog {
   private static final long serialVersionUID = 1;
+  private static final Logger __logger = Logger.getLogger(ParameterDialog.class.getName());
 
 	private static String[] options = { "Enter", "Cancel" };
 
@@ -155,7 +157,7 @@ public class ParameterDialog extends JDialog {
 					optionPane.setValue(JOptionPane.UNINITIALIZED_VALUE);
 					ok = (options[0].equals(value));
 				} else {
-					//			System.out.println("" + e.toString());
+				  __logger.fine("" + e.toString());
 				}
 			}
 		});

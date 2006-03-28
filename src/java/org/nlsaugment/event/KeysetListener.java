@@ -28,4 +28,8 @@ public interface KeysetListener extends EventListener {
    * (through a chord keyset map) a specific character.
    */
   public void keyTyped(KeysetEvent event);
+  
+  public void keysetConnected(KeysetEvent event);
+  
+  public void keysetDisconnected(KeysetEvent event);
 }

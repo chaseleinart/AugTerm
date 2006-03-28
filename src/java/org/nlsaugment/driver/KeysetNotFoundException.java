@@ -10,5 +10,11 @@ package org.nlsaugment.driver;
 public final class KeysetNotFoundException extends RuntimeException {
   private static final long serialVersionUID = 1;
 
-  public KeysetNotFoundException() {}
+  public KeysetNotFoundException(final String message) {
+    super(message);
+  }
+  
+  public KeysetNotFoundException(final String message, final Exception cause) {
+    super(cause);
+  }
 }
