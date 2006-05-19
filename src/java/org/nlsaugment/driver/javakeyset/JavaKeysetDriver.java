@@ -39,12 +39,40 @@ import org.nlsaugment.event.KeysetListener;
  * joystick buttons. Since analog joystick cables only allow up to four buttons, the final key (KEY4)
  * is mapped to the wire repesenting the X axis of the gameport.
  *
- * <p>The combination of the hand-crafted adapter cable and the RadioShack adapter yields very specific values
- * for the PRESSED and RELEASED events of KEY4. The range is between approximately -10000 (when pressed)
- * and -16000 (when released). Of course, a different combination of hand-crafted adapter cable
- * or RadioShack adapter would give different values.
+ * <p>The combination of the particular keyset, the particular hand-crafted adapter cable, and the 
+ * RadioShack adapter yields very specific values for the PRESSED and RELEASED events of KEY4. 
+ * Of course, a different combination of keyset, hand-crafted adapter cable, or USB adapter 
+ * would give different values.
+ * 
+ * <p>Some sample ranges on different keysets:</p>
+ * 
+ * <table border=1>
+ * <tr><th>Keyset</th><th>Type</th><th>Sample Run #</th><th>Pressed</th><th>Released</th></tr>
+ * <tr><td>CHM-01</td><td>C</td><td>1</td><td>-11067</td><td>-16891</td></tr>
+ * <tr><td>CHM-01</td><td>C</td><td>2</td><td>-11067</td><td>-17485</td></tr>
+ * <tr><td>CHM-01</td><td>C</td><td>3</td><td>-10473</td><td>-16891</td></tr>
+ * <tr><td>CHM-01</td><td>C</td><td>4</td><td>-10135</td><td>-16891</td></tr>
+ * <tr><td>CHM-01</td><td>C</td><td>5</td><td>-10135</td><td>-16553</td></tr>
+ * <tr><td>CHM-02</td><td>B</td><td>1</td><td>-13093</td><td>-17567</td></tr>
+ * <tr><td>CHM-02</td><td>B</td><td>2</td><td>-13093</td><td>-16891</td></tr>
+ * <tr><td>CHM-02</td><td>B</td><td>3</td><td>-12500</td><td>-17905</td></tr>
+ * <tr><td>CHM-02</td><td>B</td><td>4</td><td>-12500</td><td>-17567</td></tr>
+ * <tr><td>CHM-02</td><td>B</td><td>5</td><td>-13431</td><td>-17567</td></tr>
+ * <tr><td>CHM-04</td><td>B</td><td>1</td><td>-12500</td><td>-17567</td></tr>
+ * <tr><td>CHM-04</td><td>B</td><td>2</td><td>-12500</td><td>-17485</td></tr>
+ * <tr><td>CHM-04</td><td>B</td><td>3</td><td>-13093</td><td>-17485</td></tr>
+ * <tr><td>CHM-04</td><td>B</td><td>4</td><td>-13431</td><td>-17567</td></tr>
+ * <tr><td>CHM-04</td><td>B</td><td>5</td><td>-12500</td><td>-17905</td></tr>
+ * </table>
+ * 
+ * <p>You can see that the range is different between keyset type B and C, for example. Happily,
+ * the range is not so different that we can't choose a single midpoint divider value that should
+ * work for most keysets. The average midpoint value over those runs is about -14725.
+ * For now, we are using that value. Future versions of this driver may allow for the value to
+ * be determined by some calibration code, so that the value will be more accurate for particular
+ * keyset. 
  *
- * <p>For more information, see http://chm.cim3.net/cgi-bin/wiki.pl?NlsTechnical/Keyset
+ * @see http://chm.cim3.net/cgi-bin/wiki.pl?NlsTechnical/Keyset
  *
  * @author cheyer
  *
@@ -53,7 +81,7 @@ public final class JavaKeysetDriver implements KeysetDriver {
   private static final Logger __logger = Logger.getLogger(JavaKeysetDriver.class.getName());
   private static final String __version = "0.1";
   private static final String __deviceFile = "/dev/input/js0"; // TODO: this needs to be configurable
-  private static final int __axisDividerValue = -13000;  // a reasonable midpoint between the approximate [-10000, -16000] range)
+  private static final int __axisDividerValue = -14725;  // a reasonable midpoint between the pressed and released value range)
   private static final JavaKeysetDriver __driver = new JavaKeysetDriver();
 
   private final ArrayList<KeysetListener> _listeners = new ArrayList<KeysetListener>();
@@ -107,7 +135,6 @@ public final class JavaKeysetDriver implements KeysetDriver {
         } catch (KeysetNotFoundException e) {
           JavaKeysetDriver.this.stop();
           notifyDisconnected(new KeysetEvent(KeysetEvent.KEYSET_DISCONNECTED, KeysetEvent.VK_UNDEFINED, KeysetEvent.CHAR_UNDEFINED));
-//          throw e;
         } catch (Exception e) {
           throw new RuntimeException("exception caught: ", e);
         }
